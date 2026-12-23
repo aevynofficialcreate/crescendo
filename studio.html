@@ -2051,14 +2051,14 @@ function draw(p,t){
   const c=gapAt(p,k,t),half=p.half[k];
   const e1=c+half+(hash(k,p.seed+3)-.5)*.13,e2=c-half+TAU+(hash(k,p.seed+2)-.5)*.13;
   const x_=(((q/24-t*.55+p.seed%97)%NC)+NC)%NC,i0=x_|0,u=smooth((x_-i0-.3)/.4),A=cols[i0],B=cols[(i0+1)%NC],C=A.map((v,m)=>v+(B[m]-v)*u);
-  const col=`rgb(${C.map(v=>v|0)})`,dim=mix3(C,K,.42);
+  const col=mix3(C,K,.1),dim=mix3(C,K,.32);
   rg.beginPath();rg.arc(CX,CY,r,e1,e2);rg.strokeStyle=dim;rg.lineWidth=sp+1;rg.stroke();
   rg.strokeStyle=col;rg.lineWidth=n?sp*.56:7;rg.stroke();
   if(bn&&k===bn[3]&&flash>.05){rg.strokeStyle=`rgba(255,255,255,${flash})`;rg.lineWidth=4;rg.stroke()}}
  let from=ringC;for(const c of mips){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(from,0,0,c.width,c.height);from=c}
  for(let m=mips.length-1;m>0;m--)mips[m-1].getContext('2d').drawImage(mips[m],0,0,mips[m-1].width,mips[m-1].height);
  g.globalCompositeOperation='source-over';g.fillStyle=bg;g.fillRect(0,0,W,H);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
- g.globalAlpha=1;g.drawImage(mips[0],0,0,W,H);g.globalCompositeOperation='lighter';g.globalAlpha=.55;g.drawImage(mips[1],0,0,W,H);g.globalAlpha=.4;g.drawImage(mips[2],0,0,W,H);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.drawImage(ringC,0,0,W,H);
+ g.globalAlpha=.6;g.drawImage(mips[0],0,0,W,H);g.globalAlpha=1;g.drawImage(ringC,0,0,W,H);
  /* counter + streak */
  g.textAlign='center';g.textBaseline='middle';g.font='800 90px M';g.fillStyle='rgba(255,255,255,.36)';
  g.fillText(Math.max(0,p.N-base).toLocaleString('en-US'),CX,CY-6);g.shadowBlur=0;
