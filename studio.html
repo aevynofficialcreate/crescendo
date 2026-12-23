@@ -1972,7 +1972,7 @@ function plan(){
  /* rings destroyed by each escape, and where the stack stands before it */
  const cnt=bursts.map(([a,b])=>Math.min(26,Math.round((b-a)*(16+R()*4)))),D=[0];cnt.forEach(c=>D.push(D[D.length-1]+c));
  const used=D[D.length-1],ramp=.6,fr=Math.max(40,(N-left-used)/Math.max(.3,L-F-ramp/2));
- const Z=bursts.map(()=>1e9),Hit=[],dAt=t=>{let d=0;for(let j=0;j<bursts.length;j++)d+=cnt[j]*smooth((t-Z[j])/.6);
+ const Z=bursts.map(()=>1e9),Hit=[],dAt=t=>{let d=0;for(let j=0;j<bursts.length;j++)d+=cnt[j]*smooth((t-Z[j])/.46);
   if(t>F){const u=t-F;d+=fr*(u<ramp?u*u/(2*ramp):u-ramp/2)}return Math.min(d,Math.max(used,N-left))};
  
  /* rings always turn slowly; they only settle for the final unlimited streak */
@@ -2030,7 +2030,7 @@ function plan(){
   const h=best.hit;
   if(final){pl.keys.push([a+2*(h.t-a),...h.p,1]);break}
   pl.keys.push([h.t,...h.p,0]);pl.bounces.push([h.t,h.an,h.r+11,to]);
-  t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Hit[j]=h.t;prevHit=[h.an,h.t,a+.6]}
+  t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Hit[j]=h.t;prevHit=[h.an,h.t,a+.46]}
  for(let i=0;i<frames;i++)broke[i]=dAt(i/FPS);
  const pop=pl.pop=new Int32Array(frames);
  for(let i=0,m=0;i<frames;i++){const t=i/FPS,j=streaks.findIndex((s,j)=>t>=s[0]&&t<=(j<bursts.length?Hit[j]+.05:L+1));
@@ -2051,6 +2051,10 @@ const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;r
 const ringC=mk(W,H),rg=ringC.getContext('2d'),mips=[[540,960],[270,480],[135,240],[68,120],[34,60]].map(([w,h])=>mk(w,h));
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix3=(a,b,u)=>`rgb(${a.map((v,i)=>v+(b[i]-v)*u|0)})`;
+function showBeats(p){let c=$('beatmap');if(!c){const box=document.createElement('div');box.className='group';box.innerHTML='<h3>BEAT ANALYSIS</h3><canvas id="beatmap" width="900" height="150" style="width:100%;background:#000;border-radius:12px"></canvas><p id="beattxt" style="font-size:13px;color:#a1a1a6;margin:8px 0 0"></p>';const s=$('save');s.parentNode.insertBefore(box,s);c=$('beatmap')}
+ const x=c.getContext('2d'),e=song.an.e,o=Math.round(p.off*100),W_=c.width,H_=c.height;let mx=1e-6;for(const v of e)if(v>mx)mx=v;x.clearRect(0,0,W_,H_);
+ for(let i=0;i<W_;i+=4){const t=i/W_*p.L,h=mean(e,o+t*100,o+(i+4)/W_*p.L*100+1)/mx*H_*.9;x.fillStyle=t>=p.F?'#e8454f':p.bursts.some(([a,b])=>t>=a-.05&&t<b)?'#ffc94a':'#55555a';x.fillRect(i,(H_-h)/2,3,h)}
+ $('beattxt').textContent=`${p.bursts.length} beat escapes (yellow) · crescendo at ${p.F.toFixed(1)}s (red)`}
 function draw(p,t){
  g.setTransform(cv.width/W,0,0,cv.height/H,0,0);rg.setTransform(ringC.width/W,0,0,ringC.height/H,0,0);
  const i=clamp(Math.floor(t*FPS),0,p.frames-1),d=p.broke[i],{cols,bg,acc,edge:rim}=palette(p.theme),K=rgb(bg),NC=cols.length;
@@ -2124,7 +2128,7 @@ const say=m=>$('st').textContent=m;
 let ver=0,timer=null;
 function stop(){playing=false;if(src){src.onended=null;src.stop();src=null}$('play').textContent='▶ Play'}
 async function rebuild(){if(!song||busy)return;stop();const v=++ver;$('play').disabled=$('save').disabled=true;say('Building…');
- const p=plan(),m=await render(p);if(v!==ver)return;P=p;mix=m;draw(p,Math.min(p.F+2,p.L-.1));
+ const p=plan(),m=await render(p);if(v!==ver)return;P=p;mix=m;showBeats(p);draw(p,Math.min(p.F+2,p.L-.1));
  $('play').disabled=$('save').disabled=$('roll').disabled=$('mark').disabled=false;say('Ready. Press Play, then Export.');
  $('info').textContent=`Unlimited streak at ${p.F.toFixed(1)}s · start ${p.N.toLocaleString('en-US')} · ${p.theme} · seed ${p.seed} · streaks ${p.bursts.map(b=>b[0].toFixed(1)+'-'+b[1].toFixed(1)).join(', ')}`}
 const later=()=>{clearTimeout(timer);timer=setTimeout(rebuild,350)};
