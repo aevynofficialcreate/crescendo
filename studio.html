@@ -1972,14 +1972,14 @@ function plan(){
  /* rings destroyed by each escape, and where the stack stands before it */
  const cnt=bursts.map(([a,b])=>Math.min(26,Math.round((b-a)*(16+R()*4)))),D=[0];cnt.forEach(c=>D.push(D[D.length-1]+c));
  const used=D[D.length-1],ramp=.6,fr=Math.max(40,(N-left-used)/Math.max(.3,L-F-ramp/2));
- const Z=bursts.map(()=>1e9),dAt=t=>{let d=0;for(let j=0;j<bursts.length;j++)d+=cnt[j]*smooth((t-Z[j])/.45);
+ const Z=bursts.map(()=>1e9),Hit=[],dAt=t=>{let d=0;for(let j=0;j<bursts.length;j++)d+=cnt[j]*smooth((t-Z[j])/.6);
   if(t>F){const u=t-F;d+=fr*(u<ramp?u*u/(2*ramp):u-ramp/2)}return Math.min(d,Math.max(used,N-left))};
  
  /* rings always turn slowly; they only settle for the final unlimited streak */
  const theta=new Float32Array(frames+240);
  for(let i=1,th=0;i<theta.length;i++){th+=rot*(1-smooth((i/FPS-F+.3)/.3))/FPS;theta[i]=th}
  const rot0=t=>{const x=clamp(t*FPS,0,theta.length-2),i=x|0;return theta[i]+(theta[i+1]-theta[i])*(x-i)};
- const count=Math.ceil(Math.max(used,broke[frames-1]))+90,hole=new Float32Array(count),half=new Float32Array(count);
+ const count=Math.ceil(Math.max(used,N-left))+100,hole=new Float32Array(count),half=new Float32Array(count);
  const streaks=[...bursts,[F,L+2]].map(([a,b])=>[a,b]);
  const pl={L,F,N,left,off,seed,bursts,streaks,rot,broke,frames,theta,hole,half,keys:[],bounces:[],bad:0,
   theme:themeFor(seed)};
@@ -1990,6 +1990,7 @@ function plan(){
  for(let j=0;j<streaks.length;j++){
   const[a,b]=streaks[j],final=j===streaks.length-1,from=D[j],to=final?count:D[j+1],hw=.6+R()*.1,T=a-t;
   const base=Math.max(0,Math.round((T*speed-400)/(305+speed*H_)));
+  if(!final)Z[j]=a;
   let best=null,score0=1e18;
   for(let q=0;(q<2500&&score0>70)||(q<12000&&(!best||best.bad));q++){
    const n=Math.max(0,base+(q%5)-2),dir=R()<.5?-1:1,pts=[pos];
@@ -2029,12 +2030,12 @@ function plan(){
   const h=best.hit;
   if(final){pl.keys.push([a+2*(h.t-a),...h.p,1]);break}
   pl.keys.push([h.t,...h.p,0]);pl.bounces.push([h.t,h.an,h.r+11,to]);
-  t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Z[j]=h.t;prevHit=[h.an,h.t,h.t+.45]}
+  t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Hit[j]=h.t;prevHit=[h.an,h.t,a+.6]}
  for(let i=0;i<frames;i++)broke[i]=dAt(i/FPS);
  const pop=pl.pop=new Int32Array(frames);
- for(let i=0,m=0;i<frames;i++){const t=i/FPS,j=streaks.findIndex((s,j)=>t>=s[0]&&t<=(j<bursts.length?Z[j]+.05:L+1));
-  if(j>=0){const[x,y]=ball(pl,t),r=Math.hypot(x-CX,y-CY);if(r>R0){let k=Math.floor(broke[i]+Math.log(r/R0)/LG)+1;if(j<bursts.length)k=Math.min(k,D[j+1]);m=Math.max(m,k)}}
-  for(let q=0;q<Z.length;q++)if(t>=Z[q])m=Math.max(m,D[q+1]);
+ for(let i=0,m=0;i<frames;i++){const t=i/FPS,j=streaks.findIndex((s,j)=>t>=s[0]&&t<=(j<bursts.length?Hit[j]+.05:L+1));
+  if(j>=0){const[x,y]=ball(pl,t),r=Math.hypot(x-CX,y-CY);if(r>R0){let k=Math.floor(broke[i]+Math.log(Math.min(r,j<bursts.length?1e4:R0+40)/R0)/LG)+1;if(j<bursts.length)k=Math.min(k,D[j+1]);m=Math.max(m,k)}}
+  for(let q=0;q<Z.length;q++)if(t>=Hit[q])m=Math.max(m,D[q+1]);
   pop[i]=m=Math.max(m,Math.floor(broke[i]))}
  return pl}
 function gapAt(p,k,t){const x=clamp(t*FPS,0,p.theta.length-2),i=x|0;return p.hole[k]+p.theta[i]+(p.theta[i+1]-p.theta[i])*(x-i)}
@@ -2044,13 +2045,14 @@ function ball(p,t){const k=p.keys;let lo=0,hi=k.length-1;while(hi-lo>1){const m=
 const parseHex=v=>(String(v).match(/#?\b([0-9a-f]{6}|[0-9a-f]{3})\b/gi)||[]).map(h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return'#'+h.toLowerCase()});
 const hx=(c,o,u)=>'#'+c.map((v,i)=>Math.round(v+(o[i]-v)*u).toString(16).padStart(2,'0')).join('');
 function palette(n){let c=THEMES[n]||parseHex(n);if(!c.length)c=THEMES.Neon;const cols=c.map(h=>{const v=rgb(h),l=.299*v[0]+.587*v[1]+.114*v[2],u=l<85?(85-l)/(255-l):0;return v.map(x=>x+(255-x)*u)});
- return{cols,bg:hx(cols[cols.length-1],[0,0,0],.92),acc:hx(cols[0],[255,255,255],.35),edge:hx(cols[cols.length-1],[0,0,0],.65)}}
+ return{cols,bg:hx(cols[cols.length-1],[0,0,0],.86),acc:hx(cols[0],[255,255,255],.35),edge:hx(cols[cols.length-1],[0,0,0],.65)}}
 /* ---------- drawing ---------- */
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const ringC=mk(W,H),rg=ringC.getContext('2d'),mips=[[540,960],[270,480],[135,240],[68,120],[34,60]].map(([w,h])=>mk(w,h));
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix3=(a,b,u)=>`rgb(${a.map((v,i)=>v+(b[i]-v)*u|0)})`;
 function draw(p,t){
+ g.setTransform(cv.width/W,0,0,cv.height/H,0,0);rg.setTransform(ringC.width/W,0,0,ringC.height/H,0,0);
  const i=clamp(Math.floor(t*FPS),0,p.frames-1),d=p.broke[i],{cols,bg,acc,edge:rim}=palette(p.theme),K=rgb(bg),NC=cols.length;
  let flash=0,bn=null;for(const b of p.bounces){if(b[0]>t)break;bn=b}if(bn)flash=Math.exp(-(t-bn[0])*12);
  rg.clearRect(0,0,W,H);rg.lineCap='butt';
@@ -2068,7 +2070,7 @@ function draw(p,t){
  let from=ringC;for(const c of mips){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(from,0,0,c.width,c.height);from=c}
  for(let m=mips.length-1;m>0;m--)mips[m-1].getContext('2d').drawImage(mips[m],0,0,mips[m-1].width,mips[m-1].height);
  g.globalCompositeOperation='source-over';g.fillStyle=bg;g.fillRect(0,0,W,H);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
- g.globalAlpha=.4;g.drawImage(mips[0],0,0,W,H);g.globalAlpha=1;g.drawImage(ringC,0,0,W,H);
+ g.globalAlpha=.4;g.drawImage(mips[0],0,0,W,H);g.globalAlpha=.3;g.drawImage(mips[2],0,0,W,H);g.globalAlpha=.3;g.drawImage(mips[4],0,0,W,H);g.globalAlpha=1;g.drawImage(ringC,0,0,W,H);
  /* counter + streak */
  g.textAlign='center';g.textBaseline='middle';g.font='800 90px M';g.fillStyle='rgba(255,255,255,.36)';
  g.fillText(Math.max(0,p.N-p.pop[i]).toLocaleString('en-US'),CX,CY-6);g.shadowBlur=0;
