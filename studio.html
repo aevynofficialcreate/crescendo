@@ -13,7 +13,7 @@ button,.big{cursor:pointer;text-align:center;display:block}.big,#save{background
 input[type=range]{padding:0;background:none;accent-color:#0071e3}label{font-size:14px;color:#a1a1a6}summary{cursor:pointer;font-weight:600}details>*:not(summary){margin-top:10px}#st{text-align:center;color:#a1a1a6;font-size:14px}
 #gate{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}#gate video,#slot{width:100%;max-width:640px;aspect-ratio:16/9;border-radius:16px;background:#161617}#slot{display:flex;align-items:center;justify-content:center;color:#6e6e73;border:1px dashed #444}#gate button{max-width:320px}</style></head><body><nav><a href="index.html" style="color:#fff"><b>Crescendo</b></a><span style="color:#86868b;font-size:14px">Studio</span></nav><div class="ad " data-ad="studio-top">ADVERTISEMENT</div><main><div class="stage"><canvas id="c" width="1080" height="1920"></canvas><div class="row"><button id="play" disabled>▶ Play</button><button id="roll" disabled>New look</button></div><div id="st">Choose a song to begin.</div></div>
 <div><label class="big" for="file">Choose Song</label><input type="file" id="file" accept="audio/*,video/*" hidden><div style="height:14px"></div>
-<div class="group"><h3>COLOUR</h3><div id="colors"></div><div class="row"><input type="color" id="pick" value="#ff6a1a" aria-label="Pick a colour" style="width:64px;padding:4px;height:50px"><input id="hex" placeholder="#ffe46a #f45cf0" aria-label="Hex colour codes"></div></div>
+<div class="group"><h3>COLOUR</h3><div id="colors"></div><div class="row"><input type="color" id="pick" value="#ff6a1a" aria-label="Pick a colour" style="width:64px;padding:4px;height:50px"><input id="hex" placeholder="Hex, e.g. #ff8a2a" aria-label="Hex colour codes"></div><div class="row" style="align-items:center;justify-content:space-between;margin-top:10px"><label><input type="checkbox" id="grad" style="width:auto"> Gradient with a second colour</label><input type="color" id="pick2" value="#8b55ee" aria-label="Second colour" style="width:64px;padding:4px;height:44px" hidden></div></div>
 <div class="group"><h3>BALL SPEED · <span id="spdv">Normal</span></h3><div class="row" id="presets"><button data-v="500">Slow</button><button data-v="700" class="on">Normal</button><button data-v="900">Fast</button><button data-v="1150">Crazy</button></div><input type="range" id="spd" min="450" max="1200" step="10" value="700" aria-label="Ball speed"></div>
 <div class="group"><h3>TEXT</h3><input id="top" value="Subscribe for more" aria-label="Top text"><input id="sub" value="Comment what song next 👇" aria-label="Second text"></div><div class="ad tall" data-ad="studio-middle">ADVERTISEMENT</div><div class="group"><details><summary>Advanced</summary><label>Final run starts at (second)</label><input id="fin" type="number" placeholder="Auto"><label>Start number</label><input id="num" type="number" placeholder="Auto"><label>Skip into song (seconds)</label><input id="off" type="number" placeholder="0"><label>Video length (seconds)</label><input id="len" type="number" placeholder="40"><label>Add your own streaks</label><div class="row"><button id="mark" disabled>Hold while playing</button><button id="clear">Reset</button></div><small id="info"></small></details></div>
 <button id="save" disabled>Export Video</button><p style="text-align:center"><label><input type="checkbox" id="hd" style="width:auto"> Full HD (slower)</label></p>
@@ -1926,10 +1926,10 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
 const W=1080,H=1920,CX=540,CY=1040,R0=192,GR=1.028,FPS=60,TAU=Math.PI*2;
-const THEMES={Neon:['#ffe46a','#f45cf0','#3d63ff'],Fire:['#ff8c1f','#e3121f'],Sunset:['#ffcf5c','#ff5e62','#8a3ffc'],Ocean:['#5ff3e0','#2b8cff','#3b37c9'],Candy:['#ff77c8','#7ad7ff','#b98bff'],Rainbow:['#ff4d4d','#ffb020','#f8f05a','#3ddc84','#3d8bff','#a44dff'],Toxic:['#d9ff4a','#19b86a'],Gold:['#ffe08a','#d8861b'],White:['#f0f0f0','#8f8f8f'],Purple:['#ff6ad5','#5b2ee0']};
+const THEMES={Gold:['#ffc94a'],Orange:['#ff8a2a'],Red:['#e8454f'],Pink:['#ee63ad'],Purple:['#8b55ee'],Blue:['#3f7cf5'],Teal:['#2fc2b4'],Green:['#43c46c'],White:['#cfcfd6']};
 ['Auto',...Object.keys(THEMES)].forEach(n=>{const b=document.createElement('button');b.title=n;b.setAttribute('aria-label',n+' colour');
- if(n==='Auto'){b.textContent='Auto';b.className='on';b.style.fontSize='13px'}else b.style.background=`linear-gradient(135deg,${THEMES[n].join(',')})`;
- b.onclick=()=>{$('hex').value='';[...$('colors').children].forEach(c=>c.className='');b.className='on';$('theme').value=n;rebuild()};$('colors').appendChild(b)});
+ if(n==='Auto'){b.textContent='Auto';b.className='on';b.style.fontSize='13px'}else b.style.background=THEMES[n][0];
+ b.onclick=()=>{$('hex').value='';[...$('colors').children].forEach(c=>c.className='');b.className='on';$('theme').value=n;if(n!=='Auto')$('pick').value=THEMES[n][0];rebuild()};$('colors').appendChild(b)});
 let song=null,P=null,mix=null,ac=null,src=null,t0=0,playing=false,busy=false,auto=0,hold=null;
 const rnd=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
 const hash=(k,s)=>rnd(k*7919+s*104729)();
@@ -1946,6 +1946,7 @@ function peaks(f,o,L,gap){const c=[];for(let i=1;i<L*100;i++){const k=i+o;if(f[k
  c.sort((a,b)=>b[0]-a[0]);const out=[];for(const[,t]of c)if(out.every(u=>Math.abs(u-t)>=gap))out.push(t);return out}
 
 /* ---------- plan: everything is decided here, so preview == export ---------- */
+function themeFor(seed){const k=Object.keys(THEMES),v=$('theme').value,c=(THEMES[v]||(v==='Auto'?THEMES[k[seed%(k.length-1)]]:parseHex(v))).slice(0,2);return $('grad').checked?c[0]+' '+$('pick2').value:c.join(' ')}
 function plan(){
  const {e,f,id}=song.an,off=clamp(num('off')||0,0,Math.max(0,song.buf.duration-8));
  const L=clamp(num('len')||40,8,Math.min(90,song.buf.duration-off)),o=Math.round(off*100);
@@ -1967,9 +1968,9 @@ function plan(){
  bursts=clean.filter(([a,b])=>b<F-.9);
  const rot=(R()<.5?-1:1)*(.4+R()*.2),frames=Math.ceil(L*FPS),broke=new Float32Array(frames);
  /* rings destroyed by each escape, and where the stack stands before it */
- const cnt=bursts.map(([a,b])=>Math.round((b-a)*(22+R()*7))),D=[0];cnt.forEach(c=>D.push(D[D.length-1]+c));
+ const cnt=bursts.map(([a,b])=>Math.round((b-a)*(16+R()*4))),D=[0];cnt.forEach(c=>D.push(D[D.length-1]+c));
  const used=D[D.length-1],ramp=.6,fr=Math.max(40,(N-left-used)/Math.max(.3,L-F-ramp/2));
- const dAt=t=>{let d=0;for(let j=0;j<bursts.length;j++){const[a,b]=bursts[j];d+=cnt[j]*clamp((t-a)/(b-a))}
+ const dAt=t=>{let d=0;for(let j=0;j<bursts.length;j++){const[a,b]=bursts[j];d+=cnt[j]*clamp((t-a)/Math.min(b-a,.5))}
   if(t>F){const u=t-F;d+=fr*(u<ramp?u*u/(2*ramp):u-ramp/2)}return Math.min(d,Math.max(used,N-left))};
  for(let i=0;i<frames;i++)broke[i]=dAt(i/FPS);
  /* rings always turn slowly; they only settle for the final unlimited streak */
@@ -1979,19 +1980,19 @@ function plan(){
  const count=Math.ceil(Math.max(used,broke[frames-1]))+90,hole=new Float32Array(count),half=new Float32Array(count);
  const streaks=[...bursts,[F,L+2]].map(([a,b])=>[a,b]);
  const pl={L,F,N,left,off,seed,bursts,streaks,rot,broke,frames,theta,hole,half,keys:[],bounces:[],bad:0,
-  theme:$('theme').value!=='Auto'?$('theme').value:Object.keys(THEMES)[seed%Object.keys(THEMES).length]};
+  theme:themeFor(seed)};
  const edge=R0-10,speed=clamp(+$('spd').value||700,450,1200),H_=.033,LG=Math.log(GR);
  const P2=(a,r)=>[CX+Math.cos(a)*r,CY+Math.sin(a)*r],dist=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]);
  const off_=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
  let t=0,pos=[CX,CY],prevHit=null;pl.keys.push([0,...pos,0]);
  for(let j=0;j<streaks.length;j++){
   const[a,b]=streaks[j],final=j===streaks.length-1,from=D[j],to=final?count:D[j+1],hw=.6+R()*.1,T=a-t;
-  const base=Math.max(0,Math.round((T*speed-400)/(340+speed*H_)));
+  const base=Math.max(0,Math.round((T*speed-400)/(305+speed*H_)));
   let best=null,score0=1e18;
   for(let q=0;q<2500&&score0>70;q++){
    const n=Math.max(0,base+(q%5)-2),dir=R()<.5?-1:1,pts=[pos];
    let ang=prevHit==null?R()*TAU:Math.atan2(pos[1]-CY,pos[0]-CX)+Math.PI+(R()-.5)*.6;
-   for(let w=0;w<n;w++){pts.push(P2(ang,edge));ang+=dir*(2+R()*.9)}
+   let ps=0;for(let w=0;w<n;w++){pts.push(P2(ang,edge));let st;do st=.8+R()*2.25;while(Math.abs(st-ps)<.6||Math.abs(st-2.09)<.22);ps=st;ang+=dir*st}
    const last=pts[pts.length-1];
    const phi=(pts.length>1||prevHit!=null?Math.atan2(last[1]-CY,last[0]-CX)+Math.PI:ang)+(R()-.5)*(prevHit&&!n?.6:1.1);
    const E=P2(phi,edge);pts.push(E);
@@ -2026,7 +2027,7 @@ function plan(){
   const h=best.hit;
   if(final){pl.keys.push([a+2*(h.t-a),...h.p,1]);break}
   pl.keys.push([h.t,...h.p,0]);pl.bounces.push([h.t,h.an,h.r+11,to]);
-  t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;prevHit=[h.an,h.t,b]}
+  t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;prevHit=[h.an,h.t,a+Math.min(b-a,.5)]}
  return pl}
 function gapAt(p,k,t){const x=clamp(t*FPS,0,p.theta.length-2),i=x|0;return p.hole[k]+p.theta[i]+(p.theta[i+1]-p.theta[i])*(x-i)}
 function ball(p,t){const k=p.keys;let lo=0,hi=k.length-1;while(hi-lo>1){const m=lo+hi>>1;k[m][0]<=t?lo=m:hi=m}
@@ -2034,7 +2035,7 @@ function ball(p,t){const k=p.keys;let lo=0,hi=k.length-1;while(hi-lo>1){const m=
 
 const parseHex=v=>(String(v).match(/#?\b([0-9a-f]{6}|[0-9a-f]{3})\b/gi)||[]).map(h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return'#'+h.toLowerCase()});
 const hx=(c,o,u)=>'#'+c.map((v,i)=>Math.round(v+(o[i]-v)*u).toString(16).padStart(2,'0')).join('');
-function palette(n){let c=THEMES[n]||parseHex(n);if(!c.length)c=THEMES.Neon;const cols=c.map(rgb);if(cols.length===1)cols.push(rgb(hx(cols[0],[0,0,0],.4)));
+function palette(n){let c=THEMES[n]||parseHex(n);if(!c.length)c=THEMES.Neon;const cols=c.map(h=>{const v=rgb(h),l=.299*v[0]+.587*v[1]+.114*v[2],u=l<85?(85-l)/(255-l):0;return v.map(x=>x+(255-x)*u)});
  return{cols,bg:hx(cols[cols.length-1],[0,0,0],.92),acc:hx(cols[0],[255,255,255],.35),edge:hx(cols[cols.length-1],[0,0,0],.65)}}
 /* ---------- drawing ---------- */
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -2050,15 +2051,16 @@ function draw(p,t){
   const q=Math.max(0,n-fr),r=R0*Math.pow(GR,q),sp=r*(GR-1);
   const c=gapAt(p,k,t),half=p.half[k];
   const e1=c+half+(hash(k,p.seed+3)-.5)*.13,e2=c-half+TAU+(hash(k,p.seed+2)-.5)*.13;
-  const x_=(((q/24-t*.55+p.seed%97)%NC)+NC)%NC,i0=x_|0,u=smooth((x_-i0-.3)/.4),A=cols[i0],B=cols[(i0+1)%NC],C=A.map((v,m)=>v+(B[m]-v)*u);
-  const col=mix3(C,K,.1),dim=mix3(C,K,.32);
+  let C=cols[0];if(NC>1){const u=.5-.5*Math.cos((q/44-t*.18)*TAU);C=C.map((v,m)=>v+(cols[1][m]-v)*u)}
+  const w=Math.sin(q*.33-t*1.6)*.05;C=C.map(v=>v+(w>0?255-v:v)*w);
+  const col=mix3(C,K,.14),dim=mix3(C,K,.27);
   rg.beginPath();rg.arc(CX,CY,r,e1,e2);rg.strokeStyle=dim;rg.lineWidth=sp+1;rg.stroke();
   rg.strokeStyle=col;rg.lineWidth=n?sp*.56:7;rg.stroke();
-  if(bn&&k===bn[3]&&flash>.05){rg.strokeStyle=`rgba(255,255,255,${flash})`;rg.lineWidth=4;rg.stroke()}}
+  if(bn&&k===bn[3]&&flash>.05){rg.strokeStyle=`rgba(255,255,255,${flash*.55})`;rg.lineWidth=4;rg.stroke()}}
  let from=ringC;for(const c of mips){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(from,0,0,c.width,c.height);from=c}
  for(let m=mips.length-1;m>0;m--)mips[m-1].getContext('2d').drawImage(mips[m],0,0,mips[m-1].width,mips[m-1].height);
  g.globalCompositeOperation='source-over';g.fillStyle=bg;g.fillRect(0,0,W,H);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
- g.globalAlpha=.6;g.drawImage(mips[0],0,0,W,H);g.globalAlpha=1;g.drawImage(ringC,0,0,W,H);
+ g.globalAlpha=.4;g.drawImage(mips[0],0,0,W,H);g.globalAlpha=1;g.drawImage(ringC,0,0,W,H);
  /* counter + streak */
  g.textAlign='center';g.textBaseline='middle';g.font='800 90px M';g.fillStyle='rgba(255,255,255,.36)';
  g.fillText(Math.max(0,p.N-base).toLocaleString('en-US'),CX,CY-6);g.shadowBlur=0;
@@ -2133,6 +2135,7 @@ $('play').addEventListener('click',()=>{if(!playing&&marks.length){marks=[];rebu
 
 const useHex=v=>{const c=parseHex(v);if(!c.length)return;$('theme').value=c.join(' ');[...$('colors').children].forEach(x=>x.className='');later()};
 $('hex').onchange=()=>useHex($('hex').value);
+$('grad').onchange=()=>{$('pick2').hidden=!$('grad').checked;rebuild()};$('pick2').oninput=later;
 $('pick').oninput=()=>{const c=parseHex($('hex').value);$('hex').value=$('pick').value;useHex($('pick').value)};
 const spdShow=()=>{const v=+$('spd').value,b=[...$('presets').children];b.forEach(x=>x.className=+x.dataset.v===v?'on':'');
  $('spdv').textContent=b.find(x=>x.className)?.textContent||'Custom ('+Math.round(v/7)+'%)';try{localStorage.setItem('spd2',v)}catch(e){}};
