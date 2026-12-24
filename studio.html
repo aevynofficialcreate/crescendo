@@ -1970,9 +1970,9 @@ function plan(){
  bursts=clean.filter(([a,b])=>b<F-.9);
  const rot=(R()<.5?-1:1)*(.4+R()*.2),frames=Math.ceil(L*FPS),broke=new Float32Array(frames);
  /* rings destroyed by each escape, and where the stack stands before it */
- const cnt=bursts.map(([a,b])=>Math.min(26,Math.round((b-a)*(16+R()*4)))),D=[0];cnt.forEach(c=>D.push(D[D.length-1]+c));
+ const cnt=bursts.map(([a,b])=>Math.round(44+R()*6)),D=[0];cnt.forEach(c=>D.push(D[D.length-1]+c));
  const used=D[D.length-1],ramp=.6,fr=Math.max(40,(N-left-used)/Math.max(.3,L-F-ramp/2));
- const Z=bursts.map(()=>1e9),Hit=[],dAt=t=>{let d=0;for(let j=0;j<bursts.length;j++)d+=cnt[j]*smooth((t-Z[j])/.46);
+ const Z=bursts.map(()=>1e9),Hit=[],dAt=t=>{let d=0;for(let j=0;j<bursts.length;j++)d+=cnt[j]*clamp((t-Z[j])/.5);
   if(t>F){const u=t-F;d+=fr*(u<ramp?u*u/(2*ramp):u-ramp/2)}return Math.min(d,Math.max(used,N-left))};
  
  /* rings always turn slowly; they only settle for the final unlimited streak */
@@ -2030,13 +2030,10 @@ function plan(){
   const h=best.hit;
   if(final){pl.keys.push([a+2*(h.t-a),...h.p,1]);break}
   pl.keys.push([h.t,...h.p,0]);pl.bounces.push([h.t,h.an,h.r+11,to]);
-  t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Hit[j]=h.t;prevHit=[h.an,h.t,a+.46]}
+  t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Hit[j]=h.t;prevHit=[h.an,h.t,a+.5]}
  for(let i=0;i<frames;i++)broke[i]=dAt(i/FPS);
  const pop=pl.pop=new Int32Array(frames);
- for(let i=0,m=0;i<frames;i++){const t=i/FPS,j=streaks.findIndex((s,j)=>t>=s[0]&&t<=(j<bursts.length?Hit[j]+.05:L+1));
-  if(j>=0){const[x,y]=ball(pl,t),r=Math.hypot(x-CX,y-CY);if(r>R0){let k=Math.floor(broke[i]+Math.log(Math.min(r,j<bursts.length?1e4:R0+40)/R0)/LG)+1;if(j<bursts.length)k=Math.min(k,D[j+1]);m=Math.max(m,k)}}
-  for(let q=0;q<Z.length;q++)if(t>=Hit[q])m=Math.max(m,D[q+1]);
-  pop[i]=m=Math.max(m,Math.floor(broke[i]))}
+ for(let i=0;i<frames;i++)pop[i]=Math.floor(broke[i]);
  return pl}
 function gapAt(p,k,t){const x=clamp(t*FPS,0,p.theta.length-2),i=x|0;return p.hole[k]+p.theta[i]+(p.theta[i+1]-p.theta[i])*(x-i)}
 function ball(p,t){const k=p.keys;let lo=0,hi=k.length-1;while(hi-lo>1){const m=lo+hi>>1;k[m][0]<=t?lo=m:hi=m}
