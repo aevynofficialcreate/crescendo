@@ -1966,7 +1966,7 @@ function plan(){
  bursts=clean.filter(([a,b])=>b<F-.9);
  const rot=(R()<.5?-1:1)*(.4+R()*.2),frames=Math.ceil(L*FPS),broke=new Float32Array(frames);
  /* rings destroyed by each escape, and where the stack stands before it */
- const cnt=bursts.map(([a,b])=>Math.round(44+R()*6)),D=[0];cnt.forEach(c=>D.push(D[D.length-1]+c));
+ const rate=Math.min(1,(N-left)*.6/(95*bursts.reduce((q,[a,b])=>q+b-a,0)||1)),cnt=bursts.map(([a,b])=>Math.round((b-a)*(88+R()*12)*rate)),D=[0];cnt.forEach(c=>D.push(D[D.length-1]+c));
  const used=D[D.length-1],ramp=.6,fr=Math.max(40,(N-left-used)/Math.max(.3,L-F-ramp/2));
  const Z=bursts.map(()=>1e9),Hit=[],dAt=t=>{let d=0;for(let j=0;j<bursts.length;j++)d+=cnt[j]*clamp((t-Z[j])/(bursts[j][1]-bursts[j][0]));
   if(t>F){const u=t-F;d+=fr*(u<ramp?u*u/(2*ramp):u-ramp/2)}return Math.min(d,Math.max(used,N-left))};
