@@ -2016,7 +2016,8 @@ function plan(){
    /* escape: keep flying the same way, out through the hole */
    const u0=pts[pts.length-2],l=dist(u0,E)||1,ux=(E[0]-u0[0])/l,uy=(E[1]-u0[1])/l;
    let hit=null,exit=[],vv=clamp(v,450,1200);
-   for(let s_=1/480;s_<1.6;s_+=1/480){const x=E[0]+ux*vv*s_,y=E[1]+uy*vv*s_,tm=a+s_,r=Math.hypot(x-CX,y-CY),an=Math.atan2(y-CY,x-CX);
+   if(!final)hit={p:E,t:a+.5,an:phi,r:R0-11};
+   else for(let s_=1/480;s_<1.6;s_+=1/480){const x=E[0]+ux*vv*s_,y=E[1]+uy*vv*s_,tm=a+s_,r=Math.hypot(x-CX,y-CY),an=Math.atan2(y-CY,x-CX);
     const d=dAt(tm);
     if(final){if(r>=R0+40){hit={p:[x,y],t:tm,an,r};break}}
     else if(r+11>=R0*Math.pow(GR,Math.max(0,to-d))){hit={p:[x,y],t:tm,an,r};break}
@@ -2029,6 +2030,8 @@ function plan(){
    if(w<best.pts.length-1){pl.bounces.push([t,Math.atan2(p[1]-CY,p[0]-CX),R0,Math.floor(dAt(t))]);t+=H_;pl.keys.push([t,...p,0])}}
   const h=best.hit;
   if(final){pl.keys.push([a+2*(h.t-a),...h.p,1]);break}
+  /* drift into the notch and wait there while the rings stream past */
+  const out=P2(best.phi,R0+18);pl.keys.push([a+.18,...out,2],[a+.38,...out,0]);
   pl.keys.push([h.t,...h.p,0]);pl.bounces.push([h.t,h.an,h.r+11,to]);
   t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Hit[j]=h.t;prevHit=[h.an,h.t,a+.5]}
  for(let i=0;i<frames;i++)broke[i]=dAt(i/FPS);
