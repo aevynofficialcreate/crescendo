@@ -2158,7 +2158,7 @@ function changed(msg){$('bursts').value=drops.map(([a,d])=>a.toFixed(2)+'-'+(a+d
 const now=()=>Math.round((playing?Math.max(0,ac.currentTime-t0-(ac.outputLatency||0)):pos)*100)/100;
 let press=null;
 $('drop').onpointerdown=e=>{if(!P||busy)return;e.preventDefault();$('drop').setPointerCapture(e.pointerId);press={t:now(),w:performance.now()};$('drop').textContent='Holding… release to bring it back'};
-$('drop').onpointerup=$('drop').onpointercancel=()=>{if(!press)return;const t=press.t,D=Math.round(clamp((performance.now()-press.w)/1000,.5,4)*100)/100,F=num('fin')??P.F;press=null;$('drop').textContent='⬇ Hold to drop';
+$('drop').onpointerup=$('drop').onpointercancel=()=>{if(!press||busy)return;const t=press.t,D=Math.round(clamp((performance.now()-press.w)/1000,.5,4)*100)/100,F=num('fin')??P.F;press=null;$('drop').textContent='⬇ Hold to drop';
  if(t<1)return say('Too early. Drops start after 1 second.');if(t+D>F-1)return say('Too close to the finale.');if(drops.some(([a,d])=>t<a+d+1.2&&a<t+D+1.2))return say('Too close to another drop.');
  undo.push([[...drops],$('fin').value]);drops.push([t,D]);drops.sort((a,b)=>a[0]-b[0]);changed('Drop at '+mmss(t)+', ball out '+D.toFixed(1)+'s.')};
 $('drop').oncontextmenu=e=>e.preventDefault();
@@ -2184,7 +2184,7 @@ $('clear').onclick=()=>{marks=[];$('bursts').value='';rebuild()};
 async function pick(E,list){for(const c of list){try{if((await E.isConfigSupported(c)).supported)return c}catch(e){}}return null}
 const recent=()=>{try{return JSON.parse(localStorage.getItem('cw')||'[]').filter(t=>Date.now()-t<6048e5)}catch(e){return[]}};
 $('save').onclick=async()=>{if(!window.VideoEncoder||!window.AudioEncoder)return say('Export does not work inside this viewer. Save the file, then open it in Chrome.');
- if(recent().length>=3)return say('Free limit: 3 videos a week. Pro is coming soon.');stop();if(dirty)await rebuild();busy=true;$('save').disabled=$('play').disabled=$('roll').disabled=true;
+ if(!window.hasAccounts&&recent().length>=3)return say('Free limit: 3 videos a week. Pro is coming soon.');if(window.gateExport&&!await gateExport())return;stop();if(dirty)await rebuild();busy=true;window.exportStarted?.();$('save').disabled=$('play').disabled=$('roll').disabled=true;
  const hd=$('hd').checked,k=hd?1:2/3,fps=60;let lock=null,ve,ae;
  try{lock=await navigator.wakeLock?.request('screen').catch(()=>null);
   const p=P,base={width:W*k,height:H*k,bitrate:hd?12e6:7e6,framerate:fps},list=[];
@@ -2202,7 +2202,7 @@ $('save').onclick=async()=>{if(!window.VideoEncoder||!window.AudioEncoder)return
    while(ve.encodeQueueSize>8&&!err)await new Promise(r=>{ve.addEventListener('dequeue',r,{once:true});setTimeout(r,50)});
    if(i%15===0){const left=i?Math.ceil((performance.now()-began)/i*(total-i)/1000):0;say(`Making video ${Math.round(i/total*100)}%`+(left?` · about ${left}s left`:'')+' · keep this screen open');await new Promise(r=>setTimeout(r))}}
   await ve.flush();await ae.flush();if(err)throw err;mux.finalize();
-  const url=URL.createObjectURL(new Blob([mux.target.buffer],{type:'video/mp4'})),l=document.createElement('a');l.href=url;l.download=(song.name.replace(/[^\p{L}\p{N} ._-]/gu,'')||'song')+' ring '+p.seed+'.mp4';l.textContent='Tap here if it did not download';l.style.color='#ffb43c';
+  const url=URL.createObjectURL(new Blob([mux.target.buffer],{type:'video/mp4'})),l=document.createElement('a');l.href=url;l.download=(song.name.replace(/[^\p{L}\p{N} ._-]/gu,'')||'song')+' ring '+p.seed+'.mp4';l.textContent='Tap here if it did not download';l.style.color='#ffb43c';window.exportDone?.(new Blob([mux.target.buffer],{type:'video/mp4'}),l.download);
   try{localStorage.setItem('cw',JSON.stringify([...recent(),Date.now()]))}catch(e){}say('Done. ');$('st').appendChild(l);l.click()
  }catch(e){say('Export failed: '+e.message)}
  for(const e of[ve,ae])if(e&&e.state!=='closed')e.close();
@@ -2215,4 +2215,4 @@ const ad=(label,then)=>{const A=window.ADS||{},v=q('adv'),gate=q('gate'),skip=q(
  const tick=()=>{skip.textContent=n>0?'Continue in '+n:'Continue';if(n<=0){skip.disabled=false;clearInterval(tm)}n--};tm=setInterval(tick,1000);tick();
  skip.onclick=()=>{close();then()};q('cancel').onclick=close};
 btn.onclick=()=>ad('export',run);
-})();</script></body></html>
+})();</script><script src="app.js"></script></body></html>
