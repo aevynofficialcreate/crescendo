@@ -11,7 +11,7 @@ input,button,.big{font:600 16px -apple-system,Inter,system-ui,sans-serif;border:
 button,.big{cursor:pointer;text-align:center;display:block}.big,#save{background:#0071e3;border-radius:980px}button:disabled{opacity:.35}.row{display:flex;gap:8px;width:100%}
 #presets button{padding:10px 0;border:2px solid transparent}#presets button.on{background:#636366}#colors{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}#colors button{padding:0;height:40px;border:2px solid transparent}#colors button.on{border-color:#fff}
 input[type=range]{padding:0;background:none;accent-color:#0071e3}label{font-size:14px;color:#a1a1a6}summary{cursor:pointer;font-weight:600}details>*:not(summary){margin-top:10px}#st{text-align:center;color:#a1a1a6;font-size:14px}
-#gate{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}#gate video,#slot{width:100%;max-width:640px;aspect-ratio:16/9;border-radius:16px;background:#161617}#slot{display:flex;align-items:center;justify-content:center;color:#6e6e73;border:1px dashed #444}#gate button{max-width:320px}</style></head><body><nav><a href="index.html" style="color:#fff"><b>Crescendo</b></a><span style="color:#86868b;font-size:14px">Studio</span></nav><div class="ad " data-ad="studio-top">ADVERTISEMENT</div><main><div class="stage"><canvas id="c" width="1080" height="1920"></canvas><div id="bar" style="width:100%;max-width:420px"><canvas id="tl" width="840" height="80" style="width:100%;height:40px;aspect-ratio:auto;border-radius:10px;touch-action:none;cursor:pointer" aria-label="Time bar"></canvas><div style="display:flex;justify-content:space-between;font-size:13px;color:#a1a1a6"><span id="tnow">0:00</span><span id="tmarks"></span><span id="tlen">0:00</span></div></div><div class="row"><button id="drop" disabled style="background:#c77700;padding:18px 8px">⬇ Drop rings</button><button id="final" disabled style="background:#c92a36;padding:18px 8px">★ Finale</button></div><div class="row"><button id="undo">Undo</button><button id="clear">Clear all</button></div><div class="row"><button id="play" disabled>▶ Play</button><button id="roll" disabled>New look</button></div><div id="st">Choose a song to begin.</div></div>
+#gate{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}#gate video,#slot{width:100%;max-width:640px;aspect-ratio:16/9;border-radius:16px;background:#161617}#slot{display:flex;align-items:center;justify-content:center;color:#6e6e73;border:1px dashed #444}#gate button{max-width:320px}</style></head><body><nav><a href="index.html" style="color:#fff"><b>Crescendo</b></a><span style="color:#86868b;font-size:14px">Studio</span></nav><div class="ad " data-ad="studio-top">ADVERTISEMENT</div><main><div class="stage"><canvas id="c" width="1080" height="1920"></canvas><div id="bar" style="width:100%;max-width:420px"><canvas id="tl" width="840" height="80" style="width:100%;height:40px;aspect-ratio:auto;border-radius:10px;touch-action:none;cursor:pointer" aria-label="Time bar"></canvas><div style="display:flex;justify-content:space-between;font-size:13px;color:#a1a1a6"><span id="tnow">0:00</span><span id="tmarks"></span><span id="tlen">0:00</span></div></div><div class="row"><button id="drop" disabled style="touch-action:none;user-select:none;-webkit-user-select:none;background:#c77700;padding:18px 8px" >⬇ Hold to drop</button><button id="final" disabled style="background:#c92a36;padding:18px 8px">★ Finale</button></div><div class="row"><button id="undo">Undo</button><button id="clear">Clear all</button></div><div class="row"><button id="play" disabled>▶ Play</button><button id="roll" disabled>New look</button></div><div id="st">Choose a song to begin.</div></div>
 <div><label class="big" for="file">Choose Song</label><input type="file" id="file" accept="audio/*,video/*" hidden><div style="height:14px"></div>
 <div class="group"><h3>COLOUR</h3><div id="colors"></div><div class="row"><input type="color" id="pick" value="#ff6a1a" aria-label="Pick a colour" style="width:64px;padding:4px;height:50px"><input id="hex" placeholder="Hex, e.g. #ff8a2a" aria-label="Hex colour codes"></div><div class="row" style="align-items:center;justify-content:space-between;margin-top:10px"><label><input type="checkbox" id="grad" style="width:auto"> Gradient with a second colour</label><input type="color" id="pick2" value="#8b55ee" aria-label="Second colour" style="width:64px;padding:4px;height:44px" hidden></div></div>
 <div class="group"><h3>BALL SPEED · <span id="spdv">Normal</span></h3><div class="row" id="presets"><button data-v="500">Slow</button><button data-v="700" class="on">Normal</button><button data-v="900">Fast</button><button data-v="1150">Crazy</button></div><input type="range" id="spd" min="450" max="1200" step="10" value="700" aria-label="Ball speed"></div>
@@ -1962,13 +1962,13 @@ function plan(){
  let bursts=($('bursts').value.match(/[\d.]+\s*-\s*[\d.]+/g)||[]).map(s=>s.split('-').map(Number));
  bursts=bursts.filter(([a,b])=>b>a&&a<F-.3).map(([a,b])=>[a,Math.min(b,F-.3)]).sort((a,b)=>a[0]-b[0]);
  const clean=[];for(const[a,b]of bursts){const x=Math.max(1,a),last=clean[clean.length-1];
-  if(last&&x<last[1]+1.1)continue;clean.push([x,x+clamp(b-a,.6,2.2)])}
+  if(last&&x<last[1]+1.1)continue;clean.push([x,x+clamp(b-a,.5,4)])}
  bursts=clean.filter(([a,b])=>b<F-.9);
  const rot=(R()<.5?-1:1)*(.4+R()*.2),frames=Math.ceil(L*FPS),broke=new Float32Array(frames);
  /* rings destroyed by each escape, and where the stack stands before it */
  const cnt=bursts.map(([a,b])=>Math.round(44+R()*6)),D=[0];cnt.forEach(c=>D.push(D[D.length-1]+c));
  const used=D[D.length-1],ramp=.6,fr=Math.max(40,(N-left-used)/Math.max(.3,L-F-ramp/2));
- const Z=bursts.map(()=>1e9),Hit=[],dAt=t=>{let d=0;for(let j=0;j<bursts.length;j++)d+=cnt[j]*clamp((t-Z[j])/.5);
+ const Z=bursts.map(()=>1e9),Hit=[],dAt=t=>{let d=0;for(let j=0;j<bursts.length;j++)d+=cnt[j]*clamp((t-Z[j])/(bursts[j][1]-bursts[j][0]));
   if(t>F){const u=t-F;d+=fr*(u<ramp?u*u/(2*ramp):u-ramp/2)}return Math.min(d,Math.max(used,N-left))};
  
  /* rings always turn slowly; they only settle for the final unlimited streak */
@@ -2018,7 +2018,7 @@ function plan(){
    /* escape: keep flying the same way, out through the hole */
    const u0=pts[pts.length-2],l=dist(u0,E)||1,ux=(E[0]-u0[0])/l,uy=(E[1]-u0[1])/l;
    let hit=null,exit=[],vv=clamp(v,450,1200);
-   if(!final)hit={p:E,t:a+.5,an:phi,r:R0-11};
+   if(!final)hit={p:E,t:bursts[j][1],an:phi,r:R0-11};
    else for(let s_=1/480;s_<1.6;s_+=1/480){const x=E[0]+ux*vv*s_,y=E[1]+uy*vv*s_,tm=a+s_,r=Math.hypot(x-CX,y-CY),an=Math.atan2(y-CY,x-CX);
     const d=dAt(tm);
     if(final){if(r>=R0+40){hit={p:[x,y],t:tm,an,r};break}}
@@ -2033,9 +2033,9 @@ function plan(){
   const h=best.hit;
   if(final){pl.keys.push([a+2*(h.t-a),...h.p,1]);break}
   /* drift into the notch and wait there while the rings stream past */
-  const out=P2(best.phi,R0+18);pl.keys.push([a+.18,...out,2],[a+.38,...out,0]);
+  const out=P2(best.phi,R0+18);{const D=h.t-a;pl.keys.push([a+Math.min(.18,D*.36),...out,2],[h.t-.12,...out,0])}
   pl.keys.push([h.t,...h.p,0]);pl.bounces.push([h.t,h.an,h.r+11,to]);
-  t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Hit[j]=h.t;prevHit=[h.an,h.t,a+.5]}
+  t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Hit[j]=h.t;prevHit=[h.an,h.t,h.t]}
  for(let i=0;i<frames;i++)broke[i]=dAt(i/FPS);
  const pop=pl.pop=new Int32Array(frames);
  for(let i=0;i<frames;i++)pop[i]=Math.floor(broke[i]);
@@ -2078,6 +2078,10 @@ function draw(p,t){
  g.fillText(Math.max(0,p.N-p.pop[i]).toLocaleString('en-US'),CX,CY-6);g.shadowBlur=0;
  const s=p.streaks.find(s=>t>=s[0]&&t<s[1]);
  if(s){const n=p.pop[i]-p.pop[Math.floor(s[0]*FPS)];if(n>1){g.font='800 34px M';g.fillStyle=acc;g.fillText('STREAK x'+n,CX,CY+66)}}
+ /* watermark: hops between spots every 3s, drawn into every frame */
+ {const[x,y]=[[70,470],[610,1420],[610,470],[70,1420]][Math.floor(t/3)%4];g.save();g.globalAlpha=.6;g.strokeStyle=g.fillStyle='#fff';g.shadowColor='#000';g.shadowBlur=8;g.lineCap='round';g.lineWidth=4;
+ for(const r of[10,19,28]){g.beginPath();g.arc(x+28,y,r,.66,TAU-.66);g.stroke()}g.textAlign='left';g.textBaseline='middle';g.font='800 36px M,sans-serif';g.fillText('Crescendo',x+68,y-13);g.font='600 21px M,sans-serif';g.fillText('crescendo.getcrescendo.workers.dev',x+68,y+22);
+ g.fillStyle='#ff8a2a';g.beginPath();g.arc(x+51,y,6,0,TAU);g.fill();g.restore()}
  /* sparks */
  for(const[bt,ba,br]of p.bounces){const u=t-bt;if(u<0)break;if(u>.55)continue;const R=rnd(bt*1000|0);
   for(let j=0;j<10;j++){const a=ba+Math.PI+(R()-.5)*2.4,v=90+R()*320,l=u*v*(1-u*.7);
@@ -2108,7 +2112,7 @@ async function render(p){const sr=48000,oc=new OfflineAudioContext(2,Math.ceil(p
  /* measured from the reference videos: treble rolls off from ~600 Hz (12 dB/octave), bass stays at ~80% */
  const lp=oc.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;lp.Q.value=-3;const level=.8;
  const wet=path([lp]),dry=path();wet.setValueAtTime(level,0);dry.setValueAtTime(0,0);
- for(const[j,[a,end]]of p.streaks.entries()){const b=j<p.bursts.length?a+.5:end,s=Math.max(0,a-.04);wet.setValueAtTime(level,s);wet.linearRampToValueAtTime(0,a+.01);dry.setValueAtTime(0,s);dry.linearRampToValueAtTime(1,a+.01);
+ for(const[j,[a,end]]of p.streaks.entries()){const b=end,s=Math.max(0,a-.04);wet.setValueAtTime(level,s);wet.linearRampToValueAtTime(0,a+.01);dry.setValueAtTime(0,s);dry.linearRampToValueAtTime(1,a+.01);
   if(b<p.L){wet.setValueAtTime(0,b-.04);wet.linearRampToValueAtTime(level,b+.02);dry.setValueAtTime(1,b-.04);dry.linearRampToValueAtTime(0,b+.02)}}
  const hv=clamp(num('hit')??.12,0,1);
  if(hv)for(const[t,a]of p.bounces){if(t>=p.F)break;const o=oc.createOscillator(),v=oc.createGain();o.type='triangle';o.frequency.setValueAtTime(900+300*Math.sin(a),t);o.frequency.exponentialRampToValueAtTime(300,t+.07);
@@ -2146,17 +2150,20 @@ const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function bar(t){if(!P)return;const c=$('tl'),x=c.getContext('2d'),X=v=>v/P.L*c.width,F=num('fin')??P.F;
  x.fillStyle='#2c2c2e';x.fillRect(0,0,c.width,80);x.fillStyle='#0a4f93';x.fillRect(0,0,X(t),80);
  x.fillStyle='rgba(232,69,79,.45)';x.fillRect(X(F),0,c.width-X(F),80);x.fillStyle='#ff5560';x.fillRect(X(F),0,6,80);
- x.fillStyle='#ffb43c';for(const d of drops)x.fillRect(X(d)-3,12,6,56);x.fillStyle='#fff';x.fillRect(X(t)-2,0,4,80);
+ x.fillStyle='#ffb43c';for(const[a,d]of drops)x.fillRect(X(a),12,Math.max(6,X(d)),56);x.fillStyle='#fff';x.fillRect(X(t)-2,0,4,80);
  $('tnow').textContent=mmss(t);$('tlen').textContent=mmss(P.L);$('tmarks').textContent=drops.length+' drop'+(drops.length===1?'':'s')+' · finale '+mmss(F)}
 function show(){draw(P,pos||Math.min(P.F+2,P.L-.1));bar(pos)}
 function apply(){if(dirty&&!playing)later()}
-function changed(msg){$('bursts').value=drops.map(d=>d.toFixed(2)+'-'+(d+.6).toFixed(2)).join(', ');dirty=true;bar(playing?ac.currentTime-t0:pos);say(msg+(playing?' Pause to see it.':''));apply()}
+function changed(msg){$('bursts').value=drops.map(([a,d])=>a.toFixed(2)+'-'+(a+d).toFixed(2)).join(', ');dirty=true;bar(playing?ac.currentTime-t0:pos);say(msg+(playing?' Pause to see it.':''));apply()}
 const now=()=>Math.round((playing?Math.max(0,ac.currentTime-t0-(ac.outputLatency||0)):pos)*100)/100;
-$('drop').onpointerdown=()=>{if(!P||busy)return;const t=now(),F=num('fin')??P.F;
- if(t<1)return say('Too early. Drops start after 1 second.');if(t>F-1.55)return say('Too close to the finale.');if(drops.some(d=>Math.abs(d-t)<1.75))return say('Too close to another drop. Leave about 2 seconds.');
- undo.push([[...drops],$('fin').value]);drops.push(t);drops.sort((a,b)=>a-b);changed('Drop added at '+mmss(t)+'.')};
+let press=null;
+$('drop').onpointerdown=e=>{if(!P||busy)return;e.preventDefault();$('drop').setPointerCapture(e.pointerId);press={t:now(),w:performance.now()};$('drop').textContent='Holding… release to bring it back'};
+$('drop').onpointerup=$('drop').onpointercancel=()=>{if(!press)return;const t=press.t,D=Math.round(clamp((performance.now()-press.w)/1000,.5,4)*100)/100,F=num('fin')??P.F;press=null;$('drop').textContent='⬇ Hold to drop';
+ if(t<1)return say('Too early. Drops start after 1 second.');if(t+D>F-1)return say('Too close to the finale.');if(drops.some(([a,d])=>t<a+d+1.2&&a<t+D+1.2))return say('Too close to another drop.');
+ undo.push([[...drops],$('fin').value]);drops.push([t,D]);drops.sort((a,b)=>a[0]-b[0]);changed('Drop at '+mmss(t)+', ball out '+D.toFixed(1)+'s.')};
+$('drop').oncontextmenu=e=>e.preventDefault();
 $('final').onpointerdown=()=>{if(!P||busy)return;const t=now();if(t<2||t>P.L-1.5)return say('Pick a finale between 0:02 and '+mmss(P.L-1.5)+'.');
- undo.push([[...drops],$('fin').value]);$('fin').value=t;drops=drops.filter(d=>d<=t-1.55);changed('Finale set at '+mmss(t)+'.')};
+ undo.push([[...drops],$('fin').value]);$('fin').value=t;drops=drops.filter(([a,d])=>a+d<=t-1);changed('Finale set at '+mmss(t)+'.')};
 $('undo').onclick=()=>{const u=undo.pop();if(!u||!P)return;drops=u[0];$('fin').value=u[1];changed('Undone.')};
 $('clear').onclick=()=>{if(!P)return;undo.push([[...drops],$('fin').value]);drops=[];$('fin').value='';changed('Cleared.')};
 const seek=e=>{if(!P||busy)return;const r=$('tl').getBoundingClientRect();if(playing)stop();pos=clamp((e.clientX-r.left)/r.width,0,1)*(P.L-.05);apply();draw(P,pos);bar(pos)};
@@ -2175,8 +2182,9 @@ $('clear').onclick=()=>{marks=[];$('bursts').value='';rebuild()};
 
 /* ---------- export: frame by frame, so it can never lag ---------- */
 async function pick(E,list){for(const c of list){try{if((await E.isConfigSupported(c)).supported)return c}catch(e){}}return null}
+const recent=()=>{try{return JSON.parse(localStorage.getItem('cw')||'[]').filter(t=>Date.now()-t<6048e5)}catch(e){return[]}};
 $('save').onclick=async()=>{if(!window.VideoEncoder||!window.AudioEncoder)return say('Export does not work inside this viewer. Save the file, then open it in Chrome.');
- stop();if(dirty)await rebuild();busy=true;$('save').disabled=$('play').disabled=$('roll').disabled=true;
+ if(recent().length>=3)return say('Free limit: 3 videos a week. Pro is coming soon.');stop();if(dirty)await rebuild();busy=true;$('save').disabled=$('play').disabled=$('roll').disabled=true;
  const hd=$('hd').checked,k=hd?1:2/3,fps=60;let lock=null,ve,ae;
  try{lock=await navigator.wakeLock?.request('screen').catch(()=>null);
   const p=P,base={width:W*k,height:H*k,bitrate:hd?12e6:7e6,framerate:fps},list=[];
@@ -2195,7 +2203,7 @@ $('save').onclick=async()=>{if(!window.VideoEncoder||!window.AudioEncoder)return
    if(i%15===0){const left=i?Math.ceil((performance.now()-began)/i*(total-i)/1000):0;say(`Making video ${Math.round(i/total*100)}%`+(left?` · about ${left}s left`:'')+' · keep this screen open');await new Promise(r=>setTimeout(r))}}
   await ve.flush();await ae.flush();if(err)throw err;mux.finalize();
   const url=URL.createObjectURL(new Blob([mux.target.buffer],{type:'video/mp4'})),l=document.createElement('a');l.href=url;l.download=(song.name.replace(/[^\p{L}\p{N} ._-]/gu,'')||'song')+' ring '+p.seed+'.mp4';l.textContent='Tap here if it did not download';l.style.color='#ffb43c';
-  say('Done. ');$('st').appendChild(l);l.click()
+  try{localStorage.setItem('cw',JSON.stringify([...recent(),Date.now()]))}catch(e){}say('Done. ');$('st').appendChild(l);l.click()
  }catch(e){say('Export failed: '+e.message)}
  for(const e of[ve,ae])if(e&&e.state!=='closed')e.close();
  lock?.release();setSize(.5);show();
