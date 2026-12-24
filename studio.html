@@ -2183,8 +2183,9 @@ $('clear').onclick=()=>{marks=[];$('bursts').value='';rebuild()};
 /* ---------- export: frame by frame, so it can never lag ---------- */
 async function pick(E,list){for(const c of list){try{if((await E.isConfigSupported(c)).supported)return c}catch(e){}}return null}
 const recent=()=>{try{return JSON.parse(localStorage.getItem('cw')||'[]').filter(t=>Date.now()-t<6048e5)}catch(e){return[]}};
+const tick=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();r()};c.port2.postMessage(0)});
 $('save').onclick=async()=>{if(!window.VideoEncoder||!window.AudioEncoder)return say('Export does not work inside this viewer. Save the file, then open it in Chrome.');
- if(!window.hasAccounts&&recent().length>=3)return say('Free limit: 3 videos a week. Pro is coming soon.');if(window.gateExport&&!await gateExport())return;stop();if(dirty)await rebuild();busy=true;window.exportStarted?.();$('save').disabled=$('play').disabled=$('roll').disabled=true;
+ if(!window.hasAccounts&&recent().length>=3)return say('Free limit: 3 videos a week. Pro is coming soon.');if(window.gateExport&&!await gateExport())return;stop();if(dirty)await rebuild();busy=true;window.exportStarted?.();const hum=ac.createOscillator(),vol=ac.createGain();hum.frequency.value=30;vol.gain.value=.003;hum.connect(vol);vol.connect(ac.destination);ac.resume();hum.start();$('save').disabled=$('play').disabled=$('roll').disabled=true;
  const hd=$('hd').checked,k=hd?1:2/3,fps=60;let lock=null,ve,ae;
  try{lock=await navigator.wakeLock?.request('screen').catch(()=>null);
   const p=P,base={width:W*k,height:H*k,bitrate:hd?12e6:7e6,framerate:fps},list=[];
@@ -2199,14 +2200,14 @@ $('save').onclick=async()=>{if(!window.VideoEncoder||!window.AudioEncoder)return
   setSize(k);const total=Math.ceil(p.L*fps),began=performance.now();
   for(let i=0;i<total;i++){if(err)throw err;draw(p,i/fps);
    const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});ve.encode(f,{keyFrame:i%(fps*2)===0});f.close();
-   while(ve.encodeQueueSize>8&&!err)await new Promise(r=>{ve.addEventListener('dequeue',r,{once:true});setTimeout(r,50)});
-   if(i%15===0){const left=i?Math.ceil((performance.now()-began)/i*(total-i)/1000):0;say(`Making video ${Math.round(i/total*100)}%`+(left?` · about ${left}s left`:'')+' · keep this screen open');await new Promise(r=>setTimeout(r))}}
+   while(ve.encodeQueueSize>8&&!err)await new Promise(r=>{ve.addEventListener('dequeue',r,{once:true});tick().then(r)});
+   if(i%15===0){const left=i?Math.ceil((performance.now()-began)/i*(total-i)/1000):0;say(`Making video ${Math.round(i/total*100)}%`+(left?` · about ${left}s left`:'')+' · keep this screen open');await tick()}}
   await ve.flush();await ae.flush();if(err)throw err;mux.finalize();
   const url=URL.createObjectURL(new Blob([mux.target.buffer],{type:'video/mp4'})),l=document.createElement('a');l.href=url;l.download=(song.name.replace(/[^\p{L}\p{N} ._-]/gu,'')||'song')+' ring '+p.seed+'.mp4';l.textContent='Tap here if it did not download';l.style.color='#ffb43c';window.exportDone?.(new Blob([mux.target.buffer],{type:'video/mp4'}),l.download);
   try{localStorage.setItem('cw',JSON.stringify([...recent(),Date.now()]))}catch(e){}say('Done. ');$('st').appendChild(l);l.click()
  }catch(e){say('Export failed: '+e.message)}
  for(const e of[ve,ae])if(e&&e.state!=='closed')e.close();
- lock?.release();setSize(.5);show();
+ hum.stop();lock?.release();setSize(.5);show();
  busy=false;$('save').disabled=$('play').disabled=$('roll').disabled=false};
 </script><script>(()=>{const q=id=>document.getElementById(id),btn=q('save'),run=btn.onclick;
 const ad=(label,then)=>{const A=window.ADS||{},v=q('adv'),gate=q('gate'),skip=q('skip');let n=A.skipAfter??5,tm;stop();gate.style.display='flex';skip.disabled=true;gate.querySelector('small').textContent='Watch this ad to '+label;
