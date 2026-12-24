@@ -1938,19 +1938,42 @@ const alerp=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 const num=id=>$(id).value===''?null:+$(id).value;
 
 /* ---------- song analysis ---------- */
+/* beat tracker: spectral-flux onsets -> tempo -> one steady beat grid -> bar downbeats */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j|=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+ for(let m=2;m<=n;m<<=1){const a=-2*Math.PI/m,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=m){let cr=1,ci=0;for(let k=i;k<i+m/2;k++){const l=k+m/2,xr=re[l]*cr-im[l]*ci,xi=re[l]*ci+im[l]*cr;re[l]=re[k]-xr;im[l]=im[k]-xi;re[k]+=xr;im[k]+=xi;[cr,ci]=[cr*wr-ci*wi,cr*wi+ci*wr]}}}}
+function track(a,sr,h,n){const W=sr>50000?4096:2048,re=new Float64Array(W),im=new Float64Array(W),prev=new Float64Array(W/2),raw=new Float32Array(n),low=new Float32Array(n),lowN=Math.ceil(180*W/sr);
+ for(let i=0;i<n;i++){for(let j=0;j<W;j++){const x=i*h+j-W/2;re[j]=(a[x]||0)*(.5-.5*Math.cos(2*Math.PI*j/W));im[j]=0}fft(re,im);
+  for(let k=1;k<W/2;k++){const m=Math.log1p(10*Math.hypot(re[k],im[k])),d=Math.max(0,m-prev[k]);prev[k]=m;raw[i]+=d;if(k<=lowN)low[i]+=d}}
+ const on=new Float32Array(n);let sq=0;for(let i=0;i<n;i++){on[i]=Math.max(0,raw[i]-mean(raw,i-50,i+51));sq+=on[i]*on[i]}
+ const sd=Math.sqrt(sq/n)||1;for(let i=0;i<n;i++)on[i]/=sd;
+ /* tempo, 60-190 BPM, favouring ~120 */
+ const ac=l=>{let s=0;for(let i=l;i<n;i++)s+=on[i]*on[i-l];return s/(n-l)};let P=50,best=-1;
+ for(let l=32;l<=100;l++){const v=(ac(l)+.5*ac(2*l))*Math.exp(-.5*(Math.log2(l/50)/.9)**2);if(v>best){best=v;P=l}}
+ /* refine to a fraction of a frame, then dynamic-programming beat path */
+ let fine=P,fb=-1;for(let p=P-1;p<=P+1;p+=.02){let v=0;for(let m=1;m<=8;m++){const x=p*m,i=x|0;v+=ac(i)*(1-x+i)+ac(i+1)*(x-i)}if(v>fb){fb=v;fine=p}}
+ const sc=new Float32Array(n),bk=new Int32Array(n).fill(-1);
+ for(let i=0;i<n;i++){let m=0,at=-1;for(let j=Math.max(0,i-Math.round(fine*2));j<=i-Math.round(fine/2);j++){const v=sc[j]-100*Math.log((i-j)/fine)**2;if(at<0||v>m){m=v;at=j}}sc[i]=on[i]+(at<0?0:m);bk[i]=at}
+ let end=n-1;for(let i=Math.max(0,n-Math.round(fine));i<n;i++)if(sc[i]>sc[end])end=i;
+ const bt=[];for(let i=end;i>=0;i=bk[i])bt.push(i);bt.reverse();
+ /* which of every 4 beats carries the bass hit = downbeat */
+ let bar=0,bv=-1;for(let k=0;k<4;k++){let v=0,c=0;for(let j=k;j<bt.length;j+=4){const q=bt[j],top=x=>Math.max(x[q-1]||0,x[q],x[q+1]||0);v+=top(low)/(mean(low,0,n)*20+1e-9)+top(on)/8;c++}v/=c||1;if(v>bv){bv=v;bar=k}}
+ return{on,bt,bar,P:fine}}
 function analyse(buf){const a=buf.getChannelData(0),h=Math.round(buf.sampleRate/100),n=Math.floor(a.length/h),e=new Float32Array(n),f=new Float32Array(n);let sum=0;
  for(let i=0;i<n;i++){let s=0;for(let j=i*h;j<(i+1)*h;j++)s+=a[j]*a[j];e[i]=Math.sqrt(s/h);sum+=Math.floor(e[i]*997);f[i]=i?Math.max(0,e[i]-e[i-1]):0}
- return{e,f,id:(sum+n*31)>>>0}}
+ return{e,f,id:(sum+n*31)>>>0,...track(a,buf.sampleRate,h,n)}}
 const mean=(a,i,j)=>{i=Math.max(0,i|0);j=Math.min(a.length,j|0);let s=0;for(let k=i;k<j;k++)s+=a[k];return s/Math.max(1,j-i)};
 function peaks(f,o,L,gap){const c=[];for(let i=1;i<L*100;i++){const k=i+o;if(f[k]>0&&f[k]>=f[k-1]&&f[k]>=(f[k+1]||0))c.push([f[k],i/100])}
  c.sort((a,b)=>b[0]-a[0]);const out=[];for(const[,t]of c)if(out.every(u=>Math.abs(u-t)>=gap))out.push(t);return out}
 
 /* ---------- plan: everything is decided here, so preview == export ---------- */
 function themeFor(seed){const k=Object.keys(THEMES),v=$('theme').value,c=(THEMES[v]||(v==='Auto'?THEMES[k[seed%(k.length-1)]]:parseHex(v))).slice(0,2);return $('grad').checked?c[0]+' '+$('pick2').value:c.join(' ')}
-function beats(e,f,o,F){const len=Math.round(F*100),loud=(t,d)=>mean(e,o+t*100,o+(t+d)*100),all=[];for(let t=0;t<F;t+=.25)all.push(loud(t,.25));all.sort((a,b)=>a-b);const mid=all[all.length>>1]||0;
- const c=[];for(const t of peaks(f,o,F,.25))if(t>=1&&t<F-1.6){const s=f[o+Math.round(t*100)]+Math.max(0,loud(t,.4)-loud(t-.6,.6))+loud(t,.4)*.35;if(loud(t,.4)>=mid*.85)c.push([s,t])}
- c.sort((a,b)=>b[0]-a[0]);const on=[];for(const[,t]of c){if(on.length>=Math.max(3,Math.round(F/3)))break;if(on.every(u=>Math.abs(u-t)>=2))on.push(t)}on.sort((a,b)=>a-b);
- return on.map((a,i)=>{const base=loud(a,.4),lim=Math.min(a+2.2,(on[i+1]??F)-1.15,F-.95);let b=a+.6;while(b<lim&&loud(b,.25)>=base*.85)b+=.1;return[a,Math.max(a+.6,Math.min(b,lim))]})}
+function beats(e,f,o,F){const{bt,bar,P,on}=song.an,all=[];const loud=(t,d)=>mean(e,o+t*100,o+(t+d)*100);for(let t=0;t<F;t+=.25)all.push(loud(t,.25));all.sort((a,b)=>a-b);const mid=all[all.length>>1]||0;
+ const step=Math.max(1,Math.round(150/P))*2,out=[];
+ const ok=j=>{const t=(bt[j]-o)/100;return t>=1&&t<F-1.55&&loud(t,.3)>=mid*.6&&Math.max(on[bt[j]-2]||0,on[bt[j]-1]||0,on[bt[j]],on[bt[j]+1]||0,on[bt[j]+2]||0)>.5};
+ /* about every 3 s, on a strong beat (1 or 3 of the bar); skip silent ones */
+ let next=0;for(let j=bar%2;j<bt.length;j+=2){if(j<next||!ok(j))continue;let k=bt[j];for(let q=k-4;q<=bt[j]+4;q++)if(on[q]>on[k])k=q;const t=(k-o)/100;
+  if(out.length&&t-out[out.length-1][0]<1.75)continue;out.push([t,t+.6]);next=j+step}
+ return out}
 function plan(){
  const {e,f,id}=song.an,off=clamp(num('off')||0,0,Math.max(0,song.buf.duration-8));
  const L=clamp(num('len')||40,8,Math.min(90,song.buf.duration-off)),o=Math.round(off*100);
@@ -1958,7 +1981,9 @@ function plan(){
  let F=num('fin');
  if(F==null){let best=-1e9;const lo=L*(.68+R()*.06),hi=L*(.83+R()*.05);
   for(const t of peaks(f,o,L,.4))if(t>=lo&&t<=hi){const i=o+t*100,s=mean(e,i,i+300)-mean(e,i-300,i)+f[Math.round(i)]*.5;if(s>best){best=s;F=t}}
-  if(F==null)F=L*.8}
+  if(F==null)F=L*.8;
+  /* land the finale on a downbeat */
+  const d=song.an.bt.filter((_,j)=>j%4===song.an.bar).map(k=>(k-o)/100).filter(t=>Math.abs(t-F)<=song.an.P*.02&&t<=L-1.5);if(d.length)F=d.reduce((a,b)=>Math.abs(b-F)<Math.abs(a-F)?b:a)}
  F=clamp(F,2,L-1.5);
  const N=Math.round(clamp(num('num')??(2600+R()*3200),100,99999));
  const left=Math.round(clamp(num('left')??(60+R()*500),0,N-50));
@@ -2053,7 +2078,7 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix3=(a,b,u)=>`rgb(${a.map((v,i)=>v+(b[i]-v)*u|0)})`;
 function showBeats(p){let c=$('beatmap');if(!c){const box=document.createElement('div');box.className='group';box.innerHTML='<h3>BEAT ANALYSIS</h3><canvas id="beatmap" width="900" height="150" style="width:100%;background:#000;border-radius:12px"></canvas><p id="beattxt" style="font-size:13px;color:#a1a1a6;margin:8px 0 0"></p>';const s=$('save');s.parentNode.insertBefore(box,s);c=$('beatmap')}
  const x=c.getContext('2d'),e=song.an.e,o=Math.round(p.off*100),W_=c.width,H_=c.height;let mx=1e-6;for(const v of e)if(v>mx)mx=v;x.clearRect(0,0,W_,H_);
- for(let i=0;i<W_;i+=4){const t=i/W_*p.L,h=mean(e,o+t*100,o+(i+4)/W_*p.L*100+1)/mx*H_*.9;x.fillStyle=t>=p.F?'#e8454f':p.bursts.some(([a,b])=>t>=a-.05&&t<b)?'#ffc94a':'#55555a';x.fillRect(i,(H_-h)/2,3,h)}
+ for(let i=0;i<W_;i+=4){const t=i/W_*p.L,h=mean(e,o+t*100,o+(i+4)/W_*p.L*100+1)/mx*H_*.9;x.fillStyle=t>=p.F?'#e8454f':p.bursts.some(([a])=>t>=a-.05&&t<a+.5)?'#ffc94a':'#55555a';x.fillRect(i,(H_-h)/2,3,h)}
  $('beattxt').textContent=`${p.bursts.length} beat escapes (yellow) · crescendo at ${p.F.toFixed(1)}s (red)`}
 function draw(p,t){
  g.setTransform(cv.width/W,0,0,cv.height/H,0,0);rg.setTransform(ringC.width/W,0,0,ringC.height/H,0,0);
@@ -2110,8 +2135,8 @@ async function render(p){const sr=48000,oc=new OfflineAudioContext(2,Math.ceil(p
  /* measured from the reference videos: treble rolls off from ~600 Hz (12 dB/octave), bass stays at ~80% */
  const lp=oc.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;lp.Q.value=-3;const level=.8;
  const wet=path([lp]),dry=path();wet.setValueAtTime(level,0);dry.setValueAtTime(0,0);
- for(const[a,b]of p.streaks){const s=Math.max(0,a-.04);wet.setValueAtTime(level,s);wet.linearRampToValueAtTime(0,s+.07);dry.setValueAtTime(0,s);dry.linearRampToValueAtTime(1,s+.07);
-  if(b<p.L){wet.setValueAtTime(0,b);wet.linearRampToValueAtTime(level,b+.18);dry.setValueAtTime(1,b);dry.linearRampToValueAtTime(0,b+.18)}}
+ for(const[j,[a,end]]of p.streaks.entries()){const b=j<p.bursts.length?a+.5:end,s=Math.max(0,a-.04);wet.setValueAtTime(level,s);wet.linearRampToValueAtTime(0,a+.01);dry.setValueAtTime(0,s);dry.linearRampToValueAtTime(1,a+.01);
+  if(b<p.L){wet.setValueAtTime(0,b-.04);wet.linearRampToValueAtTime(level,b+.02);dry.setValueAtTime(1,b-.04);dry.linearRampToValueAtTime(0,b+.02)}}
  const hv=clamp(num('hit')??.12,0,1);
  if(hv)for(const[t,a]of p.bounces){if(t>=p.F)break;const o=oc.createOscillator(),v=oc.createGain();o.type='triangle';o.frequency.setValueAtTime(900+300*Math.sin(a),t);o.frequency.exponentialRampToValueAtTime(300,t+.07);
   v.gain.setValueAtTime(hv,t);v.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(v);v.connect(bus);o.start(t);o.stop(t+.1)}
