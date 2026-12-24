@@ -2018,7 +2018,7 @@ function plan(){
    /* escape: keep flying the same way, out through the hole */
    const u0=pts[pts.length-2],l=dist(u0,E)||1,ux=(E[0]-u0[0])/l,uy=(E[1]-u0[1])/l;
    let hit=null,exit=[],vv=clamp(v,450,1200);
-   if(!final)hit={p:E,t:bursts[j][1],an:phi,r:R0-11};
+   if(!final){const back=bursts[j][1],an=phi+rot0(back)-rot0(a);hit={p:P2(an,edge),t:back,an,r:R0-11}}
    else for(let s_=1/480;s_<1.6;s_+=1/480){const x=E[0]+ux*vv*s_,y=E[1]+uy*vv*s_,tm=a+s_,r=Math.hypot(x-CX,y-CY),an=Math.atan2(y-CY,x-CX);
     const d=dAt(tm);
     if(final){if(r>=R0+40){hit={p:[x,y],t:tm,an,r};break}}
@@ -2033,7 +2033,7 @@ function plan(){
   const h=best.hit;
   if(final){pl.keys.push([a+2*(h.t-a),...h.p,1]);break}
   /* drift into the notch and wait there while the rings stream past */
-  const out=P2(best.phi,R0+18);{const D=h.t-a;pl.keys.push([a+Math.min(.18,D*.36),...out,2],[h.t-.12,...out,0])}
+  {const D=h.t-a,up=a+Math.min(.18,D*.36),down=h.t-.03,at=q=>P2(best.phi+rot0(q)-rot0(a),Math.min(R0+18,R0*Math.exp(LG*cnt[j]*(1-clamp((q-a)/D)))-11));pl.keys.push([up,...at(up),2]);for(let q=up+.05;q<down;q+=.05)pl.keys.push([q,...at(q),0]);pl.keys.push([down,...at(down),0])}
   pl.keys.push([h.t,...h.p,0]);pl.bounces.push([h.t,h.an,h.r+11,to]);
   t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Hit[j]=h.t;prevHit=[h.an,h.t,h.t]}
  for(let i=0;i<frames;i++)broke[i]=dAt(i/FPS);
@@ -2120,7 +2120,7 @@ async function render(p){const sr=48000,oc=new OfflineAudioContext(2,Math.ceil(p
  const out=await oc.startRendering();
  /* level match: clear part ~ -11 dB RMS, peaks never clip */
  const c=out.getChannelData(0);let s=0,n=0;for(let i=p.F*sr|0;i<c.length;i+=4){s+=c[i]*c[i];n++}
- const gain=clamp(.28/(Math.sqrt(s/n)||.28),.2,6);
+ const gain=clamp(.28/(Math.sqrt(s/n)||.28),.2,6);out.dry=Math.min(gain,1.5);
  for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++){let v=d[i]*gain;const m=Math.abs(v);if(m>.8)v=Math.sign(v)*(.8+.19*Math.tanh((m-.8)/.19));d[i]=v}}
  const n0=Math.round(.5*sr);for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<n0;i++)d[d.length-1-i]*=Math.min(1,i/(n0*.95))}
  return out}
@@ -2128,7 +2128,7 @@ async function render(p){const sr=48000,oc=new OfflineAudioContext(2,Math.ceil(p
 /* ---------- UI ---------- */
 const say=m=>$('st').textContent=m;
 let ver=0,timer=null;
-function stop(){if(playing&&ac)pos=clamp(ac.currentTime-t0,0,P.L);playing=false;if(src){src.onended=null;src.stop();src=null}$('play').textContent='▶ Play';if(P)bar(pos)}
+function stop(){if(playing&&ac)pos=clamp(ac.currentTime-t0,0,P.L);playing=false;if(src){src.onended=null;src.stop();src=null;raw.stop()}$('play').textContent='▶ Play';if(P)bar(pos)}
 async function rebuild(){if(!song||busy)return;stop();const v=++ver;$('play').disabled=$('save').disabled=true;say('Building…');
  const p=plan(),m=await render(p);if(v!==ver)return;P=p;mix=m;dirty=false;show();
  $('play').disabled=$('save').disabled=$('roll').disabled=$('drop').disabled=$('final').disabled=false;say('Ready. Press Play and tap the buttons on the beat.');
@@ -2141,11 +2141,12 @@ $('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;stop();say(
   $('st').textContent='Building…';song={buf,an:analyse(buf),name:f.name.replace(/\.\w+$/,'')};auto=0;['fin','num','bursts','seed','off','len'].forEach(i=>$(i).value='');drops=[];undo=[];pos=0;P=null;
   await document.fonts.load('800 90px M');await rebuild()}catch(e){say('Could not read that file: '+e.message)}};
 $('roll').onclick=()=>{auto+=7919;$('seed').value='';rebuild()};
-function start(){stop();ac.resume();if(pos>=P.L-.1)pos=0;src=ac.createBufferSource();src.buffer=mix;src.connect(ac.destination);t0=ac.currentTime+.05-pos;src.start(ac.currentTime+.05,pos);playing=true;$('play').textContent='⏸ Pause';
+function start(){stop();ac.resume();if(pos>=P.L-.1)pos=0;const at=ac.currentTime+.05;src=ac.createBufferSource();src.buffer=mix;mg=ac.createGain();src.connect(mg);mg.connect(ac.destination);raw=ac.createBufferSource();raw.buffer=song.buf;dg=ac.createGain();dg.gain.value=0;raw.connect(dg);dg.connect(ac.destination);t0=at-pos;src.start(at,pos);raw.start(at,P.off+pos,P.L-pos);playing=true;$('play').textContent='⏸ Pause';
  const loop=()=>{if(!playing)return;const t=ac.currentTime-t0-(ac.outputLatency||0);if(t>=P.L){stop();pos=0;apply();return}draw(P,Math.max(0,t));bar(Math.max(0,t));requestAnimationFrame(loop)};loop()}
 $('play').onclick=async()=>{if(playing){stop();apply();return}if(dirty)await rebuild();start()};
 /* time bar and tap-to-mark */
-let drops=[],undo=[],pos=0,dirty=false;
+let drops=[],undo=[],pos=0,dirty=false,mg,dg,raw;
+const live=on=>{if(!playing||!mg)return;const t=ac.currentTime;mg.gain.setTargetAtTime(on?0:1,t,.015);dg.gain.setTargetAtTime(on?mix.dry||1:0,t,.015)};
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function bar(t){if(!P)return;const c=$('tl'),x=c.getContext('2d'),X=v=>v/P.L*c.width,F=num('fin')??P.F;
  x.fillStyle='#2c2c2e';x.fillRect(0,0,c.width,80);x.fillStyle='#0a4f93';x.fillRect(0,0,X(t),80);
@@ -2157,8 +2158,8 @@ function apply(){if(dirty&&!playing)later()}
 function changed(msg){$('bursts').value=drops.map(([a,d])=>a.toFixed(2)+'-'+(a+d).toFixed(2)).join(', ');dirty=true;bar(playing?ac.currentTime-t0:pos);say(msg+(playing?' Pause to see it.':''));apply()}
 const now=()=>Math.round((playing?Math.max(0,ac.currentTime-t0-(ac.outputLatency||0)):pos)*100)/100;
 let press=null;
-$('drop').onpointerdown=e=>{if(!P||busy)return;e.preventDefault();$('drop').setPointerCapture(e.pointerId);press={t:now(),w:performance.now()};$('drop').textContent='Holding… release to bring it back'};
-$('drop').onpointerup=$('drop').onpointercancel=()=>{if(!press||busy)return;const t=press.t,D=Math.round(clamp((performance.now()-press.w)/1000,.5,4)*100)/100,F=num('fin')??P.F;press=null;$('drop').textContent='⬇ Hold to drop';
+$('drop').onpointerdown=e=>{if(!P||busy)return;e.preventDefault();$('drop').setPointerCapture(e.pointerId);const t=now();if(!playing)start();live(true);press={t,w:performance.now()};$('drop').textContent='Holding… release to bring it back'};
+$('drop').onpointerup=$('drop').onpointercancel=()=>{if(!press||busy)return;live(false);const t=press.t,D=Math.round(clamp((performance.now()-press.w)/1000,.5,4)*100)/100,F=num('fin')??P.F;press=null;$('drop').textContent='⬇ Hold to drop';
  if(t<1)return say('Too early. Drops start after 1 second.');if(t+D>F-1)return say('Too close to the finale.');if(drops.some(([a,d])=>t<a+d+1.2&&a<t+D+1.2))return say('Too close to another drop.');
  undo.push([[...drops],$('fin').value]);drops.push([t,D]);drops.sort((a,b)=>a[0]-b[0]);changed('Drop at '+mmss(t)+', ball out '+D.toFixed(1)+'s.')};
 $('drop').oncontextmenu=e=>e.preventDefault();
