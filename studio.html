@@ -1973,7 +1973,7 @@ function plan(){
  
  /* rings always turn slowly; they only settle for the final unlimited streak */
  const theta=new Float32Array(frames+240);
- for(let i=1,th=0;i<theta.length;i++){th+=rot*(1-smooth((i/FPS-F+.3)/.3))/FPS;theta[i]=th}
+ for(let i=1,th=0;i<theta.length;i++){const q=i/FPS,out=bursts.reduce((m,[a,b])=>Math.max(m,smooth((q-a+.25)/.25)*(1-smooth((q-b)/.25))),0);th+=rot*(1-.88*out)*(1-smooth((q-F+.3)/.3))/FPS;theta[i]=th}
  const rot0=t=>{const x=clamp(t*FPS,0,theta.length-2),i=x|0;return theta[i]+(theta[i+1]-theta[i])*(x-i)};
  const count=Math.ceil(Math.max(used,N-left))+100,hole=new Float32Array(count),half=new Float32Array(count);
  const streaks=[...bursts,[F,L+2]].map(([a,b])=>[a,b]);
@@ -2033,7 +2033,8 @@ function plan(){
   const h=best.hit;
   if(final){pl.keys.push([a+2*(h.t-a),...h.p,1]);break}
   /* drift into the notch and wait there while the rings stream past */
-  {const D=h.t-a,up=a+Math.min(.18,D*.36),down=h.t-.03,at=q=>P2(best.phi+rot0(q)-rot0(a),Math.min(R0+18,R0*Math.exp(LG*cnt[j]*(1-clamp((q-a)/D)))-11));pl.keys.push([up,...at(up),2]);for(let q=up+.05;q<down;q+=.05)pl.keys.push([q,...at(q),0]);pl.keys.push([down,...at(down),0])}
+  if(!final){const D=h.t-a,m=2*Math.max(1,Math.round(D/.8));for(let k=1;k<m;k++){const q=a+D*k/m,an=best.phi+rot0(q)-rot0(a),far=k%2;
+   pl.keys.push([q,...P2(far?an+Math.PI:an,edge),0]);if(far)pl.bounces.push([q,an+Math.PI,R0,Math.floor(dAt(q))])}}
   pl.keys.push([h.t,...h.p,0]);pl.bounces.push([h.t,h.an,h.r+11,to]);
   t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Hit[j]=h.t;prevHit=[h.an,h.t,h.t]}
  for(let i=0;i<frames;i++)broke[i]=dAt(i/FPS);
