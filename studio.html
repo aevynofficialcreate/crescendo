@@ -2033,9 +2033,9 @@ function plan(){
   const h=best.hit;
   if(final){pl.keys.push([a+2*(h.t-a),...h.p,1]);break}
   /* drift into the notch and wait there while the rings stream past */
-  if(!final){const D=h.t-a,c=Math.max(1,Math.round(D/.8));/* straight out into the gap and stay outside until the drop ends */
-   for(let q=a+.05;q<h.t-.04;q+=.05){const tri=1-Math.abs(((q-a)/D*c)%1*2-1),ring=R0*Math.exp(LG*cnt[j]*(1-clamp((q-a)/D)))-11;
-    pl.keys.push([q,...P2(best.phi+rot0(q)-rot0(a),Math.min(R0+40+150*tri,ring)),0])}}
+  if(!final){const D=h.t-a,end=h.t-.25,an=best.phi+(rot0(h.t)-rot0(a))/2;/* one straight glide outward, no back and forth */
+   for(let q=a+.2;q<=end;q+=.05){const ring=R0*Math.exp(LG*cnt[j]*(1-clamp((q-a)/D)))-11;
+    pl.keys.push([q,...P2(an,Math.min(R0+60+110*clamp((q-a-.2)/(end-a-.2)),ring)),0])}}
   pl.keys.push([h.t,...h.p,0]);pl.bounces.push([h.t,h.an,h.r+11,to]);
   t=h.t+H_;pl.keys.push([t,...h.p,0]);pos=h.p;Hit[j]=h.t;prevHit=[h.an,h.t,h.t]}
  for(let i=0;i<frames;i++)broke[i]=dAt(i/FPS);
