@@ -2080,7 +2080,7 @@ function draw(p,t){
  const s=p.streaks.find(s=>t>=s[0]&&t<s[1]);
  if(s){const n=p.pop[i]-p.pop[Math.floor(s[0]*FPS)];if(n>1){g.font='800 34px M';g.fillStyle=acc;g.fillText('STREAK x'+n,CX,CY+66)}}
  /* watermark: hops between spots every 3s, drawn into every frame */
- {const[x,y]=[[70,470],[610,1420],[610,470],[70,1420]][Math.floor(t/3)%4];g.save();g.globalAlpha=.6;g.strokeStyle=g.fillStyle='#fff';g.shadowColor='#000';g.shadowBlur=8;g.lineCap='round';g.lineWidth=4;
+ if(!window.DEV){const[x,y]=[[70,470],[610,1420],[610,470],[70,1420]][Math.floor(t/3)%4];g.save();g.globalAlpha=.6;g.strokeStyle=g.fillStyle='#fff';g.shadowColor='#000';g.shadowBlur=8;g.lineCap='round';g.lineWidth=4;
  for(const r of[10,19,28]){g.beginPath();g.arc(x+28,y,r,.66,TAU-.66);g.stroke()}g.textAlign='left';g.textBaseline='middle';g.font='800 36px M,sans-serif';g.fillText('Crescendo',x+68,y-13);g.font='600 21px M,sans-serif';g.fillText('crescendo.getcrescendo.workers.dev',x+68,y+22);
  g.fillStyle='#ff8a2a';g.beginPath();g.arc(x+51,y,6,0,TAU);g.fill();g.restore()}
  /* sparks */
@@ -2184,10 +2184,14 @@ $('clear').onclick=()=>{marks=[];$('bursts').value='';rebuild()};
 
 /* ---------- export: frame by frame, so it can never lag ---------- */
 async function pick(E,list){for(const c of list){try{if((await E.isConfigSupported(c)).supported)return c}catch(e){}}return null}
+/* owner access: open with #dev=CODE once per browser; only the code's hash is stored here */
+(async()=>{try{const m=location.hash.match(/^#dev=(\w+)/);if(m){localStorage.setItem('cdev',m[1]);history.replaceState(null,'',location.pathname+location.search)}
+ const c=localStorage.getItem('cdev');if(!c)return;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c));
+ if([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')==='116f2cf6ab0bbc1e81594df36f9fc163078131c2cc8dc292505be8895ca86d93'){window.DEV=true;say('Dev mode: no watermark, no limit.')}}catch(e){}})();
 const recent=()=>{try{return JSON.parse(localStorage.getItem('cw')||'[]').filter(t=>Date.now()-t<6048e5)}catch(e){return[]}};
 const tick=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();r()};c.port2.postMessage(0)});
 $('save').onclick=async()=>{if(!window.VideoEncoder||!window.AudioEncoder)return say('Export does not work inside this viewer. Save the file, then open it in Chrome.');
- if(!window.hasAccounts&&recent().length>=3)return say('Free limit: 3 videos a week. Pro is coming soon.');if(window.gateExport&&!await gateExport())return;stop();if(dirty)await rebuild();busy=true;window.exportStarted?.();const hum=ac.createOscillator(),vol=ac.createGain();hum.frequency.value=30;vol.gain.value=.003;hum.connect(vol);vol.connect(ac.destination);ac.resume();hum.start();$('save').disabled=$('play').disabled=$('roll').disabled=true;
+ if(!window.DEV&&!window.hasAccounts&&recent().length>=3)return say('Free limit: 3 videos a week. Pro is coming soon.');if(!window.DEV&&window.gateExport&&!await gateExport())return;stop();if(dirty)await rebuild();busy=true;window.exportStarted?.();const hum=ac.createOscillator(),vol=ac.createGain();hum.frequency.value=30;vol.gain.value=.003;hum.connect(vol);vol.connect(ac.destination);ac.resume();hum.start();$('save').disabled=$('play').disabled=$('roll').disabled=true;
  const hd=$('hd').checked,k=hd?1:2/3,fps=60;let lock=null,ve,ae;
  try{lock=await navigator.wakeLock?.request('screen').catch(()=>null);
   const p=P,base={width:W*k,height:H*k,bitrate:hd?12e6:7e6,framerate:fps},list=[];
